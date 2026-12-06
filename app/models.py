@@ -107,3 +107,37 @@ class SpotifyTopItem(SQLModel, table=True):
     name: str
     detail: str | None = None  # artists for a track, genres for an artist
     image_url: str | None = None
+
+
+# --- Workouts --------------------------------------------------------------------
+
+
+class Workout(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("source", "external_id"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    source: str = "manual"  # manual | strava
+    external_id: str | None = None  # Strava activity ID
+    type: str = Field(index=True)  # run, ride, gym, walk, ...
+    name: str | None = None
+    started_at: datetime = Field(index=True)  # UTC
+    duration_s: int
+    moving_s: int | None = None
+    distance_m: float | None = None
+    elevation_m: float | None = None
+    avg_hr: float | None = None
+    max_hr: float | None = None
+    calories: float | None = None
+    kudos: int | None = None
+    notes: str | None = None
+    # No GPS / route maps on purpose (privacy rule 4).
+
+
+class WorkoutExercise(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    workout_id: int = Field(foreign_key="workout.id", index=True)
+    position: int = 0
+    name: str = Field(index=True)
+    sets: int | None = None
+    reps: int | None = None
+    weight_kg: float | None = None

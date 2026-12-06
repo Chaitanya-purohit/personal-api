@@ -11,12 +11,12 @@ from sqlmodel import Session
 from app.auth import check_key
 from app.db import get_session
 from app.oauth import DONE_PAGE, check_state, new_state
-from app.sources import spotify
+from app.sources import spotify, strava
 from app.sources.common import NotConfigured, SourceError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-PROVIDERS = {"spotify": spotify}
+PROVIDERS = {"spotify": spotify, "strava": strava}
 
 
 def _provider(name: str):

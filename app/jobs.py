@@ -3,7 +3,7 @@
 from sqlmodel import Session
 
 from app.scheduler import register
-from app.sources import github, spotify
+from app.sources import github, spotify, strava
 
 
 @register("github", minutes=60)
@@ -19,3 +19,8 @@ def spotify_recent_job(session: Session) -> dict:
 @register("spotify_top", minutes=360)
 def spotify_top_job(session: Session) -> dict:
     return spotify.snapshot_top(session)  # only does work once a day
+
+
+@register("strava", minutes=60)
+def strava_job(session: Session) -> dict:
+    return strava.sync_strava(session)
