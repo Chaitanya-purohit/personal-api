@@ -160,6 +160,8 @@ class_sessions(id, course_id, date, status, reason, note)
 ## Workouts (decided: Strava + manual)
 
 ### Strava (automatic)
+- **No Strava subscription needed.** The API works with a free Strava account; it returns
+  your own activities either way. Heart rate only appears if a device recorded it.
 - Create an API app at strava.com/settings/api. A new app is limited to 1 athlete
   (you), which is all we need.
 - OAuth once, scope `activity:read_all` (includes private activities). Store the refresh
@@ -169,6 +171,7 @@ class_sessions(id, course_id, date, status, reason, note)
 - Fields per activity: type (Run, Ride, Walk, WeightTraining, …), start time, distance,
   moving / elapsed time, elevation gain, average & max heart rate (if recorded),
   calories, kudos count.
+- **Not stored: route maps / GPS** (`map`, `start_latlng`, `end_latlng`). See Privacy rules.
 - Strava's terms: your data is fine to show to yourself; don't share other athletes'
   data or use it to train AI models.
 
@@ -225,6 +228,29 @@ deployed (build step 8), it works from anywhere. **Always require the API key.**
 
 ---
 
+## Privacy rules (this repo is public)
+
+The **code** is public. The **data and secrets** never are.
+
+1. **Secrets only in `.env`.** Never paste a token into code, even to test. `.env` is
+   gitignored; `.env.example` lists the names with empty values. If a token ever lands
+   in a commit, **revoke it at the provider right away**. Deleting the commit isn't enough.
+2. **Data only in the database.** `*.db` and `data/` are gitignored. Spotify exports,
+   Strava exports and any other downloaded data go in `data/`.
+3. **No timetable in code.** Class names, rooms and times are entered through the API
+   (stored in the DB) or kept in `private/` (gitignored). A public schedule shows where
+   you are and when.
+4. **No GPS from Strava.** Only store numbers (distance, time, elevation, heart rate).
+   Route maps and start/end points can reveal your home or dorm.
+5. **Every endpoint requires the API key**, except `/` (health check). If a public feed
+   is added later, it shows only music and commit stats: no classes, no workout details,
+   no timestamps precise enough to track where you are.
+6. **Tests and examples use fake data** (made-up courses, songs, workouts), never real exports.
+7. **Check before each commit:** `git status` and `git diff --staged` show exactly
+   what's about to go public.
+
+---
+
 ## Build order
 1. Skeleton: API + SQLite + `events` table + `/feed`
 2. GitHub fetcher
@@ -239,6 +265,6 @@ deployed (build step 8), it works from anywhere. **Always require the API key.**
 - ~~Do you have Spotify Premium?~~ **Decided: yes. Use the Spotify Web API directly.**
 - ~~Python or JavaScript?~~ **Decided: Python** (stack above).
 - ~~Phone: iOS or Android?~~ **Decided: iPhone** (Apple Shortcuts).
-- ~~Workouts?~~ **Decided: Strava + manual.**
+- ~~Workouts?~~ **Decided: Strava + manual** (free Strava account is enough).
 
 All decided. Next: build step 1.
