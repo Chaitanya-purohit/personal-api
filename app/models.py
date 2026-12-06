@@ -92,6 +92,7 @@ class SpotifyPlay(SQLModel, table=True):
     context_type: str | None = None  # playlist | album | artist
     context_uri: str | None = None
     source: str = "api"  # api | export
+    export_ts: datetime | None = None  # set when an API play was matched to an export record
 
 
 class SpotifyTopItem(SQLModel, table=True):
