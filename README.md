@@ -1,28 +1,56 @@
 # Personal API
 
-One API for my own life data: GitHub commits, Spotify listening, Strava + manual
-workouts, and class attendance. Data is synced on a schedule into SQLite and served
-back as JSON and a feed.
+My life as an API: GitHub commits, Spotify listening, Strava + manual workouts and class
+attendance, synced on a schedule into SQLite and served back as JSON, a feed and a daily card.
 
-See [PLAN.md](PLAN.md) for the full design.
+Built with FastAPI, SQLModel/SQLite, httpx and APScheduler. See [PLAN.md](PLAN.md) for the design.
 
-## Run locally
-
+## Quick start
 ```bash
 uv sync
-cp .env.example .env   # then fill in your tokens
+cp .env.example .env      # set API_KEY and TIMEZONE at least; see docs/setup.md
 uv run fastapi dev app/main.py
 ```
+Open http://127.0.0.1:8000/docs, click **Authorize**, paste your API key, and try the endpoints.
 
-Open http://127.0.0.1:8000/docs to try the endpoints.
+- [docs/setup.md](docs/setup.md): getting the GitHub, Spotify and Strava keys, adding classes
+- [docs/shortcuts.md](docs/shortcuts.md): iPhone Shortcuts for skipping class, logging workouts, your day
+- [docs/deploy.md](docs/deploy.md): running it 24/7 on a server
+
+## Endpoints
+Every endpoint except `/` needs the `X-API-Key` header.
+
+| Area | Endpoints |
+|---|---|
+| Day card | `GET /today` |
+| Feed | `GET /feed?source=&limit=&before=` |
+| GitHub | `GET /github/commits`, `GET /github/stats` |
+| Music | `GET /music/now`, `/music/recent`, `/music/top?type=&range=`, `/music/stats`, `/music/daily` |
+| Workouts | `GET/POST /workouts`, `GET/PATCH/DELETE /workouts/{id}`, `/workouts/stats`, `/workouts/prs` |
+| Classes | `POST/GET /classes/courses`, `GET /classes/today`, `POST /classes/{code}/skip`, `/late`, `/cancel`, `DELETE /classes/{code}/sessions/{date}`, `/classes/attendance`, `/classes/{code}/budget`, `/classes/patterns`, `/classes/holidays` |
+| Sync | `GET /sync`, `POST /sync/{github,spotify,spotify_top,strava}` |
+| Connect | `GET /auth/spotify/login?api_key=`, `GET /auth/strava/login?api_key=` (open in a browser) |
+
+Background syncs: GitHub hourly, Spotify plays every 30 min, Spotify top items daily, Strava hourly.
+
+## Privacy
+The code is public; the data is not. Tokens live in `.env`, data in `data/` and the database,
+both gitignored. No class timetable in code, no GPS from Strava. Full rules in [PLAN.md](PLAN.md#privacy-rules-this-repo-is-public).
+
+## Tests
+```bash
+uv run pytest
+```
+Tests use made-up data and fake GitHub/Spotify/Strava responses; they never call the real services.
 
 ## Roadmap
-
-- [ ] 1. Skeleton: SQLite + `events` table + `/feed`
-- [ ] 2. GitHub fetcher
-- [ ] 3. Classes: timetable + skip logging + attendance stats
-- [ ] 4. Spotify: OAuth + recently-played poller + top snapshots
-- [ ] 5. Spotify data export import
-- [ ] 6. Workouts: manual endpoints, then Strava sync
-- [ ] 7. `/today` summary + API-key auth
-- [ ] 8. Deploy + iPhone Shortcuts
+- [x] 1. Database, events, `/feed`, API key auth
+- [x] 2. GitHub sync + background scheduler
+- [x] 3. Classes: timetable, skips, attendance, budget, patterns
+- [x] 4. Spotify: login, play history, top artists/tracks, stats
+- [x] 5. Spotify data export import
+- [x] 6. Workouts: manual logging + Strava sync, stats, PRs
+- [x] 7. `/today` summary card
+- [x] 8. Dockerfile, deploy guide, iPhone Shortcuts guide
+- [ ] Deploy it
+- [ ] A feed web page

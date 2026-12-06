@@ -252,6 +252,10 @@ The **code** is public. The **data and secrets** never are.
 ---
 
 ## Build order
+
+**Status (2026-12-06):** steps 1–8 are built; API-key auth was moved into step 1. Next: fill in
+`.env`, connect Spotify/Strava, add your classes, then deploy.
+
 1. Skeleton: API + SQLite + `events` table + `/feed`
 2. GitHub fetcher
 3. Classes: timetable setup + skip logging + attendance stats
