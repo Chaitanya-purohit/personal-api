@@ -72,4 +72,5 @@ def test_stats(session, client, monkeypatch):
 def test_sync_intervals(client):
     s = client.get("/sync").json()
     assert s["spotify"]["every_minutes"] == 45
-    assert s["github"]["every_minutes"] == 60
+    assert s["github"]["every_minutes"] == 1440
+    assert s["strava"]["every_minutes"] == 1440

@@ -31,7 +31,7 @@ Every endpoint except `/` needs the `X-API-Key` header.
 | Sync | `GET /sync`, `POST /sync/{github,spotify,spotify_top,strava}` |
 | Connect | `GET /auth/spotify/login?api_key=`, `GET /auth/strava/login?api_key=` (open in a browser) |
 
-Background syncs: GitHub hourly, Spotify plays every 45 min, Spotify top items daily, Strava hourly.
+Background syncs: Spotify plays every 45 min; GitHub, Strava and Spotify top items once a day (each also runs ~15 seconds after the API starts). `POST /sync/{name}` runs one right away.
 
 ## Privacy
 The code is public; the data is not. Tokens live in `.env`, data in `data/` and the database,

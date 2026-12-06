@@ -16,7 +16,7 @@ Also set `TIMEZONE=` to yours (e.g. `America/Chicago`), so "today" and class tim
 2. Repository access: **All repositories**. Permissions: **Contents: Read-only** (Metadata is added automatically).
 3. Put it in `GITHUB_TOKEN=` and your username in `GITHUB_USERNAME=`.
 
-The first sync pulls the last year of your commits, then only new ones (hourly).
+The first sync pulls the last year of your commits, then only new ones (once a day, and each time the API starts).
 
 ## 3. Spotify (needs Premium on the account that owns the app)
 1. Go to developer.spotify.com/dashboard → **Create app**.
@@ -42,7 +42,7 @@ uv run python -m app.importers.spotify_export data/spotify
 3. Open once in your browser and approve:
    `http://127.0.0.1:8000/auth/strava/login?api_key=YOUR_API_KEY`
 
-Activities sync hourly. Route maps and GPS points are never stored.
+Activities sync once a day (and each time the API starts). Use `POST /sync/strava` to pull a workout right away. Route maps and GPS points are never stored.
 
 ## 5. Your classes
 On `/docs`, use **POST /classes/courses** once per course:

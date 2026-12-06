@@ -6,7 +6,7 @@ from app.scheduler import register
 from app.sources import github, spotify, strava
 
 
-@register("github", minutes=60)
+@register("github", minutes=24 * 60)
 def github_job(session: Session) -> dict:
     return github.sync_github(session)
 
@@ -21,6 +21,6 @@ def spotify_top_job(session: Session) -> dict:
     return spotify.snapshot_top(session)  # only does work once a day
 
 
-@register("strava", minutes=60)
+@register("strava", minutes=24 * 60)
 def strava_job(session: Session) -> dict:
     return strava.sync_strava(session)

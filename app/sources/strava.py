@@ -125,7 +125,7 @@ def sync_strava(session: Session, client: httpx.Client | None = None) -> dict:
                 headers={"Authorization": f"Bearer {token}"},
             )
             if r.status_code == 429:
-                break  # rate limited; the next hourly run continues from here
+                break  # rate limited; the next daily run continues from here
             if r.status_code >= 400:
                 raise SourceError(f"Strava {r.status_code}: {r.text[:200]}")
             activities = r.json()

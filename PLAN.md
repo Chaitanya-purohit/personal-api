@@ -16,7 +16,7 @@ and serves it back as an API plus a feed.
 | API framework | FastAPI | Simple, auto-generated docs page at `/docs` |
 | Database | SQLite via SQLModel | One file, no server; SQLModel = typed tables |
 | HTTP client | `httpx` | For calling GitHub / Spotify |
-| Scheduler | APScheduler (inside the app) | Runs the Spotify poller every 45 min, GitHub hourly |
+| Scheduler | APScheduler (inside the app) | Runs the Spotify poller every 45 min, GitHub and Strava daily |
 | Config / secrets | `.env` file + `pydantic-settings` | Tokens never go in code or git |
 | Hosting (later) | Railway / Fly.io / Render | Needs a persistent disk for the SQLite file |
 
@@ -166,7 +166,7 @@ class_sessions(id, course_id, date, status, reason, note)
   (you), which is all we need.
 - OAuth once, scope `activity:read_all` (includes private activities). Store the refresh
   token; access tokens expire every 6 hours and are refreshed automatically.
-- Sync: `GET /athlete/activities?after=<last sync>` every hour. Rate limits are
+- Sync: `GET /athlete/activities?after=<last sync>` once a day. Rate limits are
   generous for one person (on the order of 100 requests / 15 min).
 - Fields per activity: type (Run, Ride, Walk, WeightTraining, …), start time, distance,
   moving / elapsed time, elevation gain, average & max heart rate (if recorded),
