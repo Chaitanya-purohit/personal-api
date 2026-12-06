@@ -1,0 +1,16 @@
+# Secrets
+.env
+
+# Data (your personal data never goes to GitHub)
+*.db
+*.db-journal
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# macOS
+.DS_Store
