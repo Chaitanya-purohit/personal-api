@@ -67,3 +67,9 @@ def test_stats(session, client, monkeypatch):
     assert stats["total"] == 2
     assert stats["by_repo"] == [["me/personal-api", 2]]
     assert client.get("/sync").json()["github"]["last_sync"] is not None
+
+
+def test_sync_intervals(client):
+    s = client.get("/sync").json()
+    assert s["spotify"]["every_minutes"] == 45
+    assert s["github"]["every_minutes"] == 60

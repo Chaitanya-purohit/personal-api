@@ -11,7 +11,7 @@ def github_job(session: Session) -> dict:
     return github.sync_github(session)
 
 
-@register("spotify", minutes=30)
+@register("spotify", minutes=45)
 def spotify_recent_job(session: Session) -> dict:
     return spotify.sync_recent(session)
 

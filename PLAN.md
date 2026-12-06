@@ -16,7 +16,7 @@ and serves it back as an API plus a feed.
 | API framework | FastAPI | Simple, auto-generated docs page at `/docs` |
 | Database | SQLite via SQLModel | One file, no server; SQLModel = typed tables |
 | HTTP client | `httpx` | For calling GitHub / Spotify |
-| Scheduler | APScheduler (inside the app) | Runs the Spotify poller every 30 min, GitHub hourly |
+| Scheduler | APScheduler (inside the app) | Runs the Spotify poller every 45 min, GitHub hourly |
 | Config / secrets | `.env` file + `pydantic-settings` | Tokens never go in code or git |
 | Hosting (later) | Railway / Fly.io / Render | Needs a persistent disk for the SQLite file |
 
@@ -69,7 +69,7 @@ That's arguably better for history than Spotify's own API.
 
 | Data | Endpoint | What's in it | Notes |
 |---|---|---|---|
-| **Recently played** | `GET /me/player/recently-played` | Track, artists, album, `played_at` timestamp, context (playlist/album it was played from) | **Only the last 50 plays.** Poll every ~30 min and store them to build full history. No play duration or skip info. |
+| **Recently played** | `GET /me/player/recently-played` | Track, artists, album, `played_at` timestamp, context (playlist/album it was played from) | **Only the last 50 plays.** Poll every 45 min and store them to build full history. No play duration or skip info. |
 | **Currently playing** | `GET /me/player/currently-playing` | Track, progress (ms), playing/paused | Good for a live "now playing" field on `/today` |
 | **Playback state** | `GET /me/player` | Device (phone/laptop/speaker), shuffle, repeat, volume | Lets you see *where* you listen |
 | **Top artists & tracks** | `GET /me/top/{artists,tracks}` | Ranked up to 50 for three windows: ~4 weeks, ~6 months, ~1 year | Snapshot weekly to see how your taste changes. Basically a DIY Wrapped. |

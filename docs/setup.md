@@ -25,7 +25,7 @@ The first sync pulls the last year of your commits, then only new ones (hourly).
 4. Start the API, then open this in your browser once and approve:
    `http://127.0.0.1:8000/auth/spotify/login?api_key=YOUR_API_KEY`
 
-Plays sync every 30 minutes; top artists/tracks are snapshotted once a day.
+Plays sync every 45 minutes; top artists/tracks are snapshotted once a day.
 
 ### Your full history (optional, recommended)
 Spotify → Account → Privacy → **Download your data** → tick **Extended streaming history**.

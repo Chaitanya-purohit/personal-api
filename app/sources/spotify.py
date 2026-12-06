@@ -122,7 +122,7 @@ def _image(album: dict | None) -> str | None:
 
 
 def sync_recent(session: Session, client: httpx.Client | None = None) -> dict:
-    """Save your last 50 plays. Run every 30 min so nothing falls off the end."""
+    """Save your last 50 plays. Runs every 45 min; 50 plays is ~2.5-3 hours of listening, so nothing falls off."""
     with _maybe_client(client) as c:
         items = _get(session, c, "/me/player/recently-played", {"limit": 50}).json().get("items", [])
     added = 0
