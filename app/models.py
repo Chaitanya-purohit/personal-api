@@ -61,3 +61,48 @@ class ClassSession(SQLModel, table=True):
 class Holiday(SQLModel, table=True):
     date: Date = Field(primary_key=True)
     name: str
+
+
+# --- OAuth tokens (Spotify, Strava) ----------------------------------------------
+
+
+class OAuthToken(SQLModel, table=True):
+    provider: str = Field(primary_key=True)  # spotify | strava
+    access_token: str
+    refresh_token: str
+    expires_at: datetime  # UTC
+    scope: str | None = None
+
+
+# --- Spotify ---------------------------------------------------------------------
+
+
+class SpotifyPlay(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    played_at: datetime = Field(index=True)  # UTC
+    track_id: str | None = Field(default=None, index=True)
+    track_name: str
+    artist_name: str = Field(index=True)  # primary artist
+    artists: str  # all artists, comma-separated
+    album: str | None = None
+    duration_ms: int | None = None
+    ms_played: int | None = None  # only known from the data export
+    skipped: bool | None = None  # only known from the data export
+    platform: str | None = None  # only known from the data export
+    context_type: str | None = None  # playlist | album | artist
+    context_uri: str | None = None
+    source: str = "api"  # api | export
+
+
+class SpotifyTopItem(SQLModel, table=True):
+    """A snapshot of your top artists/tracks, taken once a day."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    taken_on: Date = Field(index=True)
+    item_type: str  # artists | tracks
+    time_range: str  # short_term (~4 weeks) | medium_term (~6 months) | long_term (~1 year)
+    rank: int
+    item_id: str
+    name: str
+    detail: str | None = None  # artists for a track, genres for an artist
+    image_url: str | None = None

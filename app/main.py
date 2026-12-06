@@ -6,7 +6,7 @@ from fastapi import Depends, FastAPI
 from app.auth import require_api_key
 from app.config import get_settings
 from app.db import init_db
-from app.routes import classes, feed, github, sync
+from app.routes import auth, classes, feed, github, music, sync
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -32,8 +32,10 @@ app = FastAPI(
 )
 
 protected = [Depends(require_api_key)]
-for module in (feed, github, classes, sync):
+for module in (feed, github, classes, music, sync):
     app.include_router(module.router, dependencies=protected)
+
+app.include_router(auth.router)  # login links check the key themselves
 
 
 @app.get("/", tags=["health"])
