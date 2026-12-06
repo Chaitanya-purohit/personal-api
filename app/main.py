@@ -6,7 +6,7 @@ from fastapi import Depends, FastAPI
 from app.auth import require_api_key
 from app.config import get_settings
 from app.db import init_db
-from app.routes import feed, github, sync
+from app.routes import classes, feed, github, sync
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -32,7 +32,7 @@ app = FastAPI(
 )
 
 protected = [Depends(require_api_key)]
-for module in (feed, github, sync):
+for module in (feed, github, classes, sync):
     app.include_router(module.router, dependencies=protected)
 
 
