@@ -10,3 +10,8 @@ dependencies = [
     "apscheduler>=3.10,<4",
     "pydantic-settings>=2.4",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
