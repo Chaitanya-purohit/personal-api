@@ -1,5 +1,11 @@
 /* Personal API dashboard. Colors follow one set of tokens with a selected dark mode. */
 
+/* Illinois (UIUC) brand colors for buttons and accents */
+:root {
+  --illini-orange: #FF5F05;
+  --illini-blue: #13294B;
+}
+
 :root {
   color-scheme: light;
   --page: #f9f9f9;
@@ -11,22 +17,28 @@
   --border: rgba(11, 11, 11, 0.10);
   --wash: rgba(11, 11, 11, 0.04);
 
-  /* Fixed identity per source (categorical slots 1-4, in order) */
+  /* Buttons and accents: Illini Blue buttons, Illini Orange focus and highlights */
+  --btn-bg: var(--illini-blue);
+  --btn-fg: #ffffff;
+  --btn-hover: #1E3877;
+  --accent: var(--illini-orange);
+
+  /* One identity color per page (validated together for colorblind separation) */
+  --academics: #FF5F05;
+  --health: #A0522D;
+  --music: #1DB954;
+  --clubs: #ee7fac;
+  --spending: #257de0;
+  --meals: #00879E;
+  /* Feed sources map onto those */
   --github: #257de0;
-  --music: #f47230;
-  --workouts: #00b894;
-  --classes: #f2a600;
-  --school: #ee7fac;
-  /* Class identity colors on the School page: categorical slots 1-8, in order */
+  --workouts: var(--health);
+  --classes: var(--academics);
+  --school: var(--academics);
+  /* Class identity colors on Academics: categorical slots 1-8, in order */
   --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600;
   --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647;
   --good-wash: rgba(10, 172, 35, 0.12);
-  /* One identity color per page */
-  --academics: var(--school);
-  --health: var(--workouts);
-  --clubs: var(--classes);
-  --spending: var(--c7);
-  --meals: var(--c2);
 
   /* Status: always shown with an icon + label */
   --good: #0aac23;
@@ -54,17 +66,102 @@
     --axis: #474747;
     --border: rgba(255, 255, 255, 0.10);
     --wash: rgba(255, 255, 255, 0.05);
+    --btn-bg: var(--illini-orange);
+    --btn-fg: var(--illini-blue);
+    --btn-hover: #FF7A2E;
+    --academics: #F2600F;
+    --health: #9E5A34;
+    --music: #1DB954;
+    --clubs: #e24d8b;
+    --spending: #338ced;
+    --meals: #2AA3B0;
     --github: #338ced;
-    --music: #e76624;
-    --workouts: #00a888;
-    --classes: #d28e05;
-    --school: #e24d8b;
     --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05;
     --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
     --good-wash: rgba(10, 172, 35, 0.18);
     --good-text: #53c556;
     --critical-text: #f07b7c;
   }
+}
+
+/* Academics: always dark, on Illini Blue */
+:root:has(> body[data-page="academics"]) {
+  color-scheme: dark;
+  --page: #0A1630;
+  --surface: var(--illini-blue);
+  --text: #F4F6FA;
+  --text-2: #A9B6CC;
+  --grid: #24406B;
+  --axis: #3A5884;
+  --border: rgba(255, 255, 255, 0.12);
+  --wash: rgba(255, 255, 255, 0.06);
+  --btn-bg: var(--illini-orange);
+  --btn-fg: var(--illini-blue);
+  --btn-hover: #FF7A2E;
+  --accent: var(--illini-orange);
+  --academics: #F2600F;
+  --github: #338ced;
+  --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05;
+  --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
+  --good-wash: rgba(10, 172, 35, 0.2);
+  --good-text: #53c556;
+  --critical-text: #f58a8b;
+}
+
+/* Health: earthy sand and stone, rust for workouts, deep teal for meals */
+:root:has(> body[data-page="health"]) {
+  --page: #F3EEE4;
+  --surface: #FBF8F1;
+  --text: #2B261F;
+  --text-2: #6E655A;
+  --grid: #E7DFD1;
+  --axis: #C9BCA8;
+  --border: rgba(70, 50, 30, 0.14);
+  --wash: rgba(70, 50, 30, 0.05);
+  --btn-bg: #5B4636;
+  --btn-fg: #FBF8F1;
+  --btn-hover: #6E5644;
+  --accent: #A0522D;
+  --health: #A0522D;
+  --meals: #00879E;
+}
+@media (prefers-color-scheme: dark) {
+  :root:has(> body[data-page="health"]) {
+    --page: #1A1712;
+    --surface: #26221C;
+    --text: #EFE8DC;
+    --text-2: #A89D8C;
+    --grid: #3A342B;
+    --axis: #544B3F;
+    --border: rgba(255, 240, 220, 0.10);
+    --wash: rgba(255, 240, 220, 0.05);
+    --btn-bg: #C9774A;
+    --btn-fg: #1A1712;
+    --btn-hover: #D68A60;
+    --accent: #C9774A;
+    --health: #C9774A;
+    --meals: #2AA3B0;
+  }
+}
+
+/* Music: Spotify's near-black with Spotify green */
+:root:has(> body[data-page="music"]) {
+  color-scheme: dark;
+  --page: #121212;
+  --surface: #181818;
+  --text: #FFFFFF;
+  --text-2: #B3B3B3;
+  --grid: #2A2A2A;
+  --axis: #404040;
+  --border: rgba(255, 255, 255, 0.08);
+  --wash: rgba(255, 255, 255, 0.06);
+  --btn-bg: #1DB954;
+  --btn-fg: #000000;
+  --btn-hover: #1ED760;
+  --accent: #1DB954;
+  --music: #1DB954;
+  --good-text: #53c556;
+  --critical-text: #f07b7c;
 }
 
 * { box-sizing: border-box; }
@@ -90,14 +187,18 @@ button {
   border: 1px solid transparent;
   padding: 7px 14px;
   cursor: pointer;
-  background: var(--text);
-  color: var(--surface);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-weight: 600;
+  transition: background-color 0.15s, transform 0.1s;
 }
+button:not(.ghost):not(:disabled):hover { background: var(--btn-hover); }
+button:not(:disabled):active { transform: scale(0.97); }
 button.ghost { background: transparent; color: var(--text); border-color: var(--border); }
 button.ghost:hover { background: var(--wash); }
 button.small { padding: 4px 10px; font-size: 13px; }
 button:disabled { opacity: 0.5; cursor: default; }
-:focus-visible { outline: 2px solid var(--github); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 input, select {
   font: inherit;
@@ -367,7 +468,7 @@ details.table th { color: var(--text-2); font-weight: 500; }
 .nav .glider {
   position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 0; width: 0;
   background: var(--surface); border-radius: var(--radius-sm);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.06), inset 0 -2px 0 var(--accent);
 }
 
 /* --- School page --------------------------------------------------------------- */
@@ -574,3 +675,12 @@ a.tile:hover .chev { transform: translateX(3px); }
 /* Academics: projects in a grid */
 .project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 24px; }
 .project-grid .project:nth-child(-n + 3) { border-top: 0; }
+
+/* Themed pages: tabs, segmented controls and the music progress bar pick up the page accent */
+.tabs [role="tab"][aria-selected="true"] { box-shadow: inset 0 -2px 0 var(--accent); }
+.seg button[aria-selected="true"] { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), inset 0 -2px 0 var(--accent); }
+body[data-page="music"] .progress > div { background: var(--music); }
+body[data-page="academics"] .card, body[data-page="academics"] .tile, body[data-page="academics"] .class-card,
+body[data-page="music"] .card, body[data-page="music"] .tile {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+}

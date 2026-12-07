@@ -263,17 +263,17 @@ function renderHabits(h) {
     ? `${plural(o.submitted, "submission")} · ${Math.round(o.on_time_rate * 100)}% on time · ${Math.round(o.last_minute_rate * 100)}% in the last hour`
     : "Time between handing in and the deadline";
   const a1 = columnChart($("chart-habits"), o.buckets.map((b) => ({ label: b.bucket === "Late" ? "After the deadline" : `${b.bucket} before`, short: b.bucket, value: b.count })), {
-    color: "var(--school)", format: (v) => plural(v, "submission"), empty: "Mark assignments as submitted to see this.",
+    color: "var(--academics)", format: (v) => plural(v, "submission"), empty: "Mark assignments as submitted to see this.",
     title: "Submissions by how long before the deadline", headers: ["Before the deadline", "Submissions"], xEvery: 1,
   });
   const rows = h.courses.map((c) => ({ label: c.code, value: Math.max(0, c.median_lead_hours), raw: c.median_lead_hours }))
     .sort((a, b) => b.value - a.value);
   const a2 = hbarChart($("chart-habits-courses"), rows, {
-    color: "var(--school)", format: (v) => fmtHours(v), empty: "No submissions yet.",
+    color: "var(--academics)", format: (v) => fmtHours(v), empty: "No submissions yet.",
   });
   // Color each class's bar with its identity color (identity is also in the label).
   document.querySelectorAll("#chart-habits-courses .hbar").forEach((row, i) => {
-    row.querySelector(".fill").style.background = courseColor[rows[i].label] || "var(--school)";
+    row.querySelector(".fill").style.background = courseColor[rows[i].label] || "var(--academics)";
     if (rows[i].raw < 0) row.querySelector(".num").textContent = fmtHours(rows[i].raw);
   });
   reveal($("chart-habits").closest(".card"), a1);
