@@ -224,3 +224,34 @@ class ClubMark(SQLModel, table=True):
     club_id: int = Field(foreign_key="club.id", index=True)
     date: Date
     status: str  # skipped | cancelled
+
+
+# --- Spending ------------------------------------------------------------------------------
+
+
+class Expense(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    amount: float  # in your currency, always positive
+    category: str = Field(index=True)  # food, groceries, transport, school, fun, ...
+    note: str | None = None
+    spent_on: Date = Field(index=True)  # local date
+
+
+class Budget(SQLModel, table=True):
+    """Optional monthly limit per category."""
+
+    category: str = Field(primary_key=True)
+    monthly_limit: float
+
+
+# --- Meals ------------------------------------------------------------------------------------
+
+
+class Meal(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    eaten_at: datetime = Field(index=True)  # UTC
+    kind: str = "meal"  # breakfast | lunch | dinner | snack
+    description: str
+    calories: float | None = None
+    protein_g: float | None = None
+    notes: str | None = None

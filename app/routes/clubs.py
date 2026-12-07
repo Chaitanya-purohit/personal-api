@@ -115,8 +115,9 @@ def create_club(body: ClubIn, session: Session = Depends(get_session)) -> dict:
     return club_out(session, c)
 
 
-@router.get("")
+@router.get("/all")
 def list_clubs(session: Session = Depends(get_session)) -> list[dict]:
+    """All clubs with attendance. (GET /clubs itself is the Clubs page.)"""
     return [club_out(session, c) for c in session.exec(select(Club).order_by(Club.name)).all()]
 
 

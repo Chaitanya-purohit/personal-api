@@ -36,6 +36,21 @@ Add it to your Home Screen (share icon → Add to Home Screen) or as a widget.
 
 Strava activities sync on their own; this is for the gym and anything you don't record.
 
+## Log a meal
+1. **Choose from Menu** "Which meal?": breakfast, lunch, dinner, snack (a **Text** action in each).
+2. **Ask for Input** (Text): "What did you eat?"
+3. **Ask for Input** (Number, optional): "Calories?"
+4. **Get Contents of URL**: `https://YOUR-API/meals`
+   - Method: POST, Request Body: JSON: `kind` = *Menu Result*, `description` = the text, `calories` = the number
+
+## Log an expense
+1. **Ask for Input** (Number): "How much?"
+2. **Choose from Menu** "Category": food, coffee, groceries, transport, school, fun, other (a **Text** action in each).
+3. **Ask for Input** (Text, optional): "Note?"
+4. **Get Contents of URL**: `https://YOUR-API/spending/expenses`
+   - Method: POST, Request Body: JSON: `amount` = the number, `category` = *Menu Result*, `note` = the note
+5. **Show Notification**: "Logged."
+
 ## My day
 1. **Get Contents of URL**: `https://YOUR-API/today`
 2. **Get Dictionary Value**: `summary`

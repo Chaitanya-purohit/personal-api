@@ -71,7 +71,14 @@ Open **/school** and use **+ Add**, or the API:
 - **Projects:** add a GitHub repo (`you/repo`) to see its commits on the card.
 - **Clubs:** weekly meeting days and times, plus one-off events (`POST /clubs/{id}/events`).
 
-## 7. Check it
+## 7. Meals and spending
+- **Meals** (Health page, **+ Log → Meal**): what you ate, with optional calories and protein.
+- **Spending** (Spending page, **+ Expense**): amount, category, note. Set monthly limits with **Edit budgets**
+  (or `PUT /spending/budgets` with `{"total": 800, "food": 300}`). Amounts show in US dollars; change
+  `CURRENCY` in `app/web/spending.js` for another currency. Spending never appears in the feed.
+
+## 8. Check it
+- `GET /healthz` says the API is up.
 - `GET /sync` shows each sync and when it last ran.
 - `POST /sync/github` (or `spotify`, `spotify_top`, `strava`) runs one right now.
 - `GET /today` should start filling up.

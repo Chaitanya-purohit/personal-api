@@ -186,8 +186,43 @@ def main() -> int:
         if day.weekday() in (1, 3) and rng.random() < 0.15:
             client.post(f"/clubs/{robo['id']}/skip", json={"date": str(day)})
 
+    # Meals: last 14 days
+    menu = {"breakfast": [("Oatmeal with banana", 380, 12), ("Eggs and toast", 420, 22), ("Yogurt and granola", 330, 15)],
+            "lunch": [("Chicken rice bowl", 720, 42), ("Turkey sandwich", 560, 30), ("Dining hall pasta", 780, 24)],
+            "dinner": [("Salmon and veggies", 640, 40), ("Burrito", 900, 38), ("Stir fry", 700, 35), ("Pizza", 850, 30)],
+            "snack": [("Protein bar", 210, 20), ("Apple", 95, 0), ("Chips", 300, 4)]}
+    hours = {"breakfast": 8, "lunch": 12, "dinner": 19, "snack": 16}
+    for d in range(14):
+        day = today - timedelta(days=d)
+        for kind, options in menu.items():
+            if kind == "breakfast" and rng.random() < 0.3:
+                continue  # skipped breakfast
+            if kind == "snack" and rng.random() < 0.5:
+                continue
+            at = local_to_utc(day, time(hours[kind], rng.randint(0, 50)))
+            if at > utcnow():
+                continue
+            desc, cal, protein = rng.choice(options)
+            client.post("/meals", json={"kind": kind, "description": desc, "eaten_at": iso(at),
+                                        "calories": cal if rng.random() < 0.85 else None, "protein_g": protein})
+
+    # Spending: this month and the 5 before
+    shops = [("food", ["Chipotle", "Dining hall", "Pizza with friends", "Thai takeout"], (8, 22)),
+             ("coffee", ["Coffee", "Boba"], (4, 7)), ("groceries", ["Groceries"], (25, 70)),
+             ("transport", ["Bus pass top-up", "Uber"], (10, 25)), ("school", ["Lab kit", "Textbook", "Printing"], (5, 90)),
+             ("fun", ["Movie", "Concert ticket", "Bowling"], (12, 45)), ("subscriptions", ["Spotify", "iCloud"], (3, 12))]
+    for d in range(160):
+        day = today - timedelta(days=d)
+        for cat, notes, (lo, hi) in shops:
+            chance = {"food": 0.55, "coffee": 0.45, "groceries": 0.12, "transport": 0.15, "school": 0.05, "fun": 0.1,
+                      "subscriptions": 0.03}[cat]
+            if rng.random() < chance:
+                client.post("/spending/expenses", json={"amount": round(rng.uniform(lo, hi), 2), "category": cat,
+                                                        "note": rng.choice(notes), "spent_on": str(day)})
+    client.put("/spending/budgets", json={"total": 800, "food": 300, "coffee": 60, "fun": 100, "groceries": 150})
+
     print(f"Demo data added for {today}: commits, plays, workouts, 4 courses, {skips} skips, "
-          f"{n_assign} assignments, 3 projects, 2 clubs.")
+          f"{n_assign} assignments, 3 projects, 2 clubs, meals and spending.")
     print("Start the API with this DATABASE_URL and open http://127.0.0.1:8000")
     return 0
 

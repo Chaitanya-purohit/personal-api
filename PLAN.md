@@ -241,6 +241,13 @@ attendance, what's due this week and how early you usually submit.
 - **Projects** link to a GitHub repo, so commits show per project.
 - **Clubs:** weekly meetings plus one-off events; unmarked past meetings count as attended.
 
+## Pages
+
+Six pages share one nav (a segmented control): **Home** (layout still to be decided; currently today's summary,
+tiles linking to each page, today's classes, what's due, the feed), **Academics**, **Health** (workouts + a meal
+tracker), **Music**, **Clubs** and **Spending** (expenses by category, monthly budgets). Corners use the CSS
+`corner-shape: squircle` (Apple-style continuous curves) where supported, with plain rounded corners elsewhere.
+
 ## Privacy rules (this repo is public)
 
 The **code** is public. The **data and secrets** never are.
@@ -255,7 +262,7 @@ The **code** is public. The **data and secrets** never are.
    you are and when.
 4. **No GPS from Strava.** Only store numbers (distance, time, elevation, heart rate).
    Route maps and start/end points can reveal your home or dorm.
-5. **Every endpoint requires the API key**, except `/health` and the `/` dashboard page (which holds no data; it asks for the key in the browser). If a public feed
+5. **Every endpoint requires the API key**, except `/healthz` and the dashboard pages (which holds no data; it asks for the key in the browser). If a public feed
    is added later, it shows only music and commit stats: no classes, no workout details,
    no timestamps precise enough to track where you are.
 6. **Tests and examples use fake data** (made-up courses, songs, workouts), never real exports.

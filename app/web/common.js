@@ -452,7 +452,8 @@ export function columnChart(container, points, opts) {
       maxLabel = svgText("val", nearRight ? cx + barW / 2 : cx, y(p.value) - 6, opts.format(p.value), nearRight ? "end" : "middle");
       root.append(maxLabel);
     }
-    if (i % every === 0 || i === points.length - 1) root.append(svgText("tick", cx, H - 6, p.short));
+    const lastFar = i === points.length - 1 && i % every >= every / 2;
+    if (i % every === 0 || lastFar) root.append(svgText("tick", cx, H - 6, p.short));
     const hit = svg("rect", { class: "hit", x: m.left + slot * i, y: m.top, width: slot, height: plotH, tabindex: 0,
       "aria-label": `${p.label}: ${opts.format(p.value)}` });
     const show = () => {
@@ -566,6 +567,7 @@ export function showApp() {
 /** Wire up the login form and Lock button, then call load() if a key is saved. */
 export function initPage(load) {
   document.body.append(tip);
+  renderNav();
   $("login-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     apiKey = $("key").value.trim();
@@ -594,6 +596,214 @@ export function renderHeader(title, summary) {
   $("summary").textContent = summary || "";
   if (MOTION && state.firstLoad) {
     gsap.from(h1.children, { y: 26, opacity: 0, rotate: 6, duration: 0.7, ease: "back.out(2)", stagger: 0.03 });
-    gsap.from(["#date", "#summary", ".top-actions", ".nav"], { opacity: 0, y: 10, duration: 0.6, stagger: 0.1, delay: 0.25 });
+    gsap.from(["#date", "#summary", ".top-actions"], { opacity: 0, y: 10, duration: 0.6, stagger: 0.1, delay: 0.25 });
+  }
+}
+
+// --- Navigation: a segmented control whose highlight glides between pages ------------
+
+export const PAGES = [
+  ["/", "Home"], ["/academics", "Academics"], ["/health", "Health"], ["/music", "Music"],
+  ["/clubs", "Clubs"], ["/spending", "Spending"],
+];
+
+export function renderNav() {
+  const nav = $("nav");
+  if (!nav) return;
+  const here = location.pathname.replace(/\/$/, "") || "/";
+  const glider = el("span", { class: "glider", "aria-hidden": "true" });
+  const links = PAGES.map(([href, label]) => el("a", { href, "aria-current": href === here ? "page" : null, text: label }));
+  nav.replaceChildren(glider, ...links);
+  const active = links.find((a) => a.getAttribute("aria-current")) || links[0];
+  const moveTo = (a, animate) => {
+    const props = { x: a.offsetLeft, width: a.offsetWidth };
+    if (MOTION && animate) gsap.to(glider, { ...props, duration: 0.35, ease: "power3.out" });
+    else if (window.gsap) gsap.set(glider, props);
+    else Object.assign(glider.style, { transform: `translateX(${props.x}px)`, width: `${props.width}px` });
+  };
+  // Measure once the nav is actually visible (it's hidden until the API key is checked), and on resize.
+  new ResizeObserver(() => { if (nav.offsetWidth) moveTo(active, false); }).observe(nav);
+  for (const a of links) {
+    a.addEventListener("pointerenter", () => moveTo(a, true));
+    a.addEventListener("focus", () => moveTo(a, true));
+    a.addEventListener("click", (e) => {
+      if (a === active || !MOTION || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      moveTo(a, true);
+      gsap.to("main > :not(nav)", { opacity: 0, y: 8, duration: 0.18, ease: "power1.in", onComplete: () => { location.href = a.href; } });
+    });
+  }
+  nav.addEventListener("pointerleave", () => moveTo(active, true));
+}
+
+// --- Stat tiles (shared by every page) ------------------------------------------------
+
+/**
+ * defs: [{label, color, value (number|null), format, text (instead of value), sub, trend: [numbers],
+ *         meter (0..1), href, tone}]
+ */
+export function makeTiles(container, defs) {
+  const tiles = defs.map((d) => {
+    const value = el("div", { class: "t-value", text: d.text != null ? d.text : d.value == null ? "–" : d.format(d.value) });
+    const spark = el("div", { class: "spark" });
+    const node = el(d.href ? "a" : "div", { class: `tile${d.tone ? ` tone-${d.tone}` : ""}${d.href ? " link" : ""}`, href: d.href || null },
+      el("div", { class: "t-label" }, el("span", { class: "dot", style: { background: d.color } }), d.label,
+        d.href ? el("span", { class: "chev", "aria-hidden": "true", text: "›" }) : null),
+      value,
+      el("div", { class: "t-sub", text: d.sub || "" }),
+      d.trend || d.meter != null ? spark : null);
+    return { node, value, spark, d };
+  });
+  container.replaceChildren(...tiles.map((t) => t.node));
+  tiles.forEach((t, i) => {
+    let anim = null;
+    if (t.d.meter != null) {
+      const fill = el("div", { style: { width: `${Math.min(1, t.d.meter) * 100}%`, background: t.d.meterColor || t.d.color } });
+      t.spark.replaceChildren(el("div", { class: "mini-meter", "aria-hidden": "true" }, fill));
+      anim = () => gsap.from(fill, { width: 0, duration: 1.3, ease: "power2.out" });
+    } else if (t.d.trend) {
+      anim = sparkline(t.spark, t.d.trend, t.d.color);
+    }
+    reveal(t.node, () => {
+      if (t.d.value != null && t.d.text == null) countUp(t.value, t.d.value, t.d.format);
+      if (anim) anim();
+    }, i * 0.07);
+  });
+}
+
+/** Run a change, then reload the page's data; show errors in the page banner. */
+export async function act(fn, reload) {
+  try {
+    await fn();
+    await reload();
+  } catch (e) {
+    if (e instanceof Unauthorized) return showLogin(e.message);
+    $("page-error").hidden = false;
+    $("page-error").textContent = e.message;
+  }
+}
+
+/** Fetch several endpoints at once; returns {data, errors} or null after sending you to login. */
+export async function loadMany(calls) {
+  document.body.classList.add("loading");
+  const keys = Object.keys(calls);
+  const settled = await Promise.allSettled(Object.values(calls));
+  document.body.classList.remove("loading");
+  const data = {}, errors = {};
+  settled.forEach((r, i) => { if (r.status === "fulfilled") data[keys[i]] = r.value; else errors[keys[i]] = r.reason; });
+  const bad = Object.values(errors).find((e) => e instanceof Unauthorized || e.status === 503);
+  if (bad) { showLogin(bad.message); return null; }
+  showApp();
+  const failed = Object.keys(errors);
+  $("page-error").hidden = !failed.length;
+  $("page-error").textContent = failed.length ? `Some parts didn't load (${failed.join(", ")}). Is the API running?` : "";
+  return { data, errors };
+}
+
+/** After a page renders: recompute scroll triggers and stop replaying entrance animations. */
+export function finishRender() {
+  if (MOTION && window.ScrollTrigger) ScrollTrigger.refresh();
+  state.firstLoad = false;
+}
+
+/** Wire the Refresh button with a little spin. */
+export function wireRefresh(load) {
+  const btn = $("refresh");
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    if (MOTION) gsap.fromTo(btn, { rotate: 0 }, { rotate: 360, duration: 0.6, ease: "power2.inOut", clearProps: "transform" });
+    load();
+  });
+}
+
+/** Collapsible "+ Add" panel with tabs (optional). */
+export function wireAddPanel(onOpen) {
+  const panel = $("add-panel"), toggle = $("add-toggle");
+  if (!panel || !toggle) return;
+  toggle.addEventListener("click", () => {
+    const open = panel.hidden;
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    if (!open) return;
+    if (onOpen) onOpen(panel);
+    if (MOTION) gsap.from(panel, { opacity: 0, y: -10, duration: 0.35, ease: "power2.out", clearProps: "all" });
+    const first = panel.querySelector("form:not([hidden]) input, form:not([hidden]) select");
+    if (first) first.focus();
+  });
+  for (const tab of panel.querySelectorAll('[role="tab"]')) {
+    tab.addEventListener("click", () => {
+      for (const t of panel.querySelectorAll('[role="tab"]')) t.setAttribute("aria-selected", String(t === tab));
+      for (const f of panel.querySelectorAll("form")) f.hidden = f.dataset.form !== tab.dataset.tab;
+      $("add-error").textContent = "";
+    });
+  }
+}
+
+/** Submit a form as JSON to the API, then reload. */
+export function wireForm(form, path, build, reload, method = "POST") {
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const err = $("add-error");
+    if (err) err.textContent = "";
+    try {
+      await api(typeof path === "function" ? path(form) : path, { method, body: JSON.stringify(build(new FormData(form))) });
+      form.reset();
+      const panel = $("add-panel");
+      if (panel && panel.contains(form)) { panel.hidden = true; $("add-toggle").setAttribute("aria-expanded", "false"); }
+      await reload();
+    } catch (e) {
+      if (e instanceof Unauthorized) return showLogin(e.message);
+      if (err) err.textContent = e.message;
+    }
+  });
+}
+
+export const opt = (v) => (v === "" || v == null ? null : v);
+
+/** A datetime-local value for "now" (or a Date) in the viewer's time zone. */
+export function localInputValue(d = new Date()) {
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+// --- Now playing (Home and Music) ------------------------------------------------------
+
+let eqTween = null;
+
+export function renderNowPlaying(now) {
+  const box = $("now-playing");
+  if (eqTween) { eqTween.kill(); eqTween = null; }
+  if (!now || !now.track) {
+    box.hidden = true;
+    return;
+  }
+  const pct = now.duration_ms ? Math.min(100, (now.progress_ms / now.duration_ms) * 100) : 0;
+  const bars = [0, 1, 2, 3].map(() => el("i"));
+  const fill = el("div", { style: { width: `${pct}%` } });
+  const wasHidden = box.hidden;
+  box.replaceChildren(
+    now.image ? el("img", { src: now.image, alt: "", referrerpolicy: "no-referrer" }) : el("div", { class: "img" }),
+    el("div", { class: "meta" },
+      el("div", { class: "label" },
+        el("span", { class: `eq${now.is_playing ? " playing" : ""}`, "aria-hidden": "true" }, bars),
+        now.is_playing ? "Now playing" : "Paused",
+        now.device && now.device.name ? ` · ${now.device.name}` : ""),
+      el("div", { class: "track", text: now.track }),
+      el("div", { class: "artist", text: [now.artists, now.album].filter(Boolean).join(" · ") }),
+      el("div", { class: "progress", "aria-hidden": "true" }, fill)));
+  box.hidden = false;
+  if (!MOTION) return;
+  if (wasHidden) gsap.from(box, { opacity: 0, y: -12, duration: 0.6, ease: "power3.out", clearProps: "opacity,transform" });
+  gsap.from(fill, { width: 0, duration: 1, ease: "power2.out" });
+  if (now.is_playing) {
+    eqTween = gsap.to(bars, {
+      scaleY: () => gsap.utils.random(0.25, 1),
+      transformOrigin: "50% 100%",
+      duration: 0.32,
+      ease: "sine.inOut",
+      repeat: -1,
+      yoyo: true,
+      repeatRefresh: true,
+      stagger: 0.07,
+    });
   }
 }

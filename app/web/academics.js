@@ -1,12 +1,13 @@
 "use strict";
 
-// School dashboard: class-first view of homework, deadlines, how early you submit,
-// grades, personal projects and clubs. Shared helpers live in common.js.
+// Academics: a class-first view of homework, deadlines, how early you submit, grades,
+// your commits and personal projects. Shared helpers live in common.js.
 
 import {
-  $, el, svg, svgText, api, Unauthorized, MOTION, state, nf, plural, shortDate,
+  $, el, svg, svgText, api, Unauthorized, MOTION, nf, plural, shortDate,
   reveal, countUp, emptyState, columnChart, hbarChart, sparkline, tableView, cardError, pill, showLogin,
-  showApp, initPage, renderHeader, showTip, hideTip, niceStep,
+  showApp, initPage, renderHeader, showTip, hideTip, niceStep, parseDay, dayKey, longDate, cellGrid, rampLegend,
+  finishRender, wireRefresh,
 } from "./common.js";
 
 // Each class gets a fixed identity color, in course order (categorical slots 1-8).
@@ -79,7 +80,7 @@ function renderTiles({ overview, grades }) {
   const nodes = defs.map((d) => {
     const value = el("div", { class: "t-value", text: d.text || (d.value == null ? "–" : d.format(d.value)) });
     const node = el("div", { class: `tile${d.tone ? ` tone-${d.tone}` : ""}` },
-      el("div", { class: "t-label" }, el("span", { class: "dot", style: { background: "var(--school)" } }), d.label),
+      el("div", { class: "t-label" }, el("span", { class: "dot", style: { background: "var(--academics)" } }), d.label),
       value, el("div", { class: "t-sub", text: d.sub }));
     return { node, value, d };
   });
@@ -258,7 +259,7 @@ function renderClassCards(overview, grades) {
 
 function renderHabits(h) {
   const o = h.overall;
-  $("habits-sub").textContent = o.submitted
+  $("chart-habits-sub").textContent = o.submitted
     ? `${plural(o.submitted, "submission")} · ${Math.round(o.on_time_rate * 100)}% on time · ${Math.round(o.last_minute_rate * 100)}% in the last hour`
     : "Time between handing in and the deadline";
   const a1 = columnChart($("chart-habits"), o.buckets.map((b) => ({ label: b.bucket === "Late" ? "After the deadline" : `${b.bucket} before`, short: b.bucket, value: b.count })), {
@@ -429,34 +430,55 @@ function renderProjects(projects) {
   };
 }
 
-function renderClubs(meetings, clubs) {
-  const box = $("clubs");
-  if (!clubs.length) return emptyState(box, "No clubs yet. Add one with + Add.");
-  const rows = meetings.map((m) => {
-    const d = new Date(m.starts_at);
-    const actions = el("span");
-    if (m.status === "upcoming" || m.status === "attended") {
-      const skip = el("button", { class: "ghost small", type: "button", text: "Skip" });
-      skip.addEventListener("click", () => act(() => api(`/clubs/${m.club_id}/skip`, { method: "POST", body: JSON.stringify({ date: m.date }) })));
-      actions.append(skip);
-    } else if (m.status === "skipped" || m.status === "cancelled") {
-      const undo = el("button", { class: "ghost small", type: "button", text: "Undo" });
-      undo.addEventListener("click", () => act(() => api(`/clubs/${m.club_id}/marks/${m.date}`, { method: "DELETE" })));
-      actions.append(undo);
-    }
-    return el("li", {},
-      el("span", { class: "time", text: `${d.toLocaleDateString(undefined, { weekday: "short" })} ${m.start_time}` }),
-      el("span", { class: "name" }, el("b", { text: m.club }), m.title ? el("span", { class: "muted", text: ` · ${m.title}` }) : null),
-      pill(m.status), actions);
+
+function renderCommitCalendar(gh) {
+  const box = $("chart-commits");
+  const byDay = new Map(gh.per_day.map((d) => [d.date, d.commits]));
+  const first = parseDay(gh.per_day[0].date);
+  const end = parseDay(gh.per_day[gh.per_day.length - 1].date);
+  const W = box.clientWidth || 600;
+  const weeks = Math.max(8, Math.min(26, Math.floor((W - 32) / 17)));
+  const endMonday = new Date(end);
+  endMonday.setDate(end.getDate() - ((end.getDay() + 6) % 7));
+  const start = new Date(endMonday);
+  start.setDate(endMonday.getDate() - (weeks - 1) * 7);
+  const dateAt = (r, c) => { const d = new Date(start); d.setDate(start.getDate() + c * 7 + r); return d; };
+
+  let total = 0;
+  const grid = cellGrid(box, {
+    rows: 7,
+    cols: weeks,
+    order: "cols",
+    cellMax: 15,
+    color: "var(--github)",
+    title: `Commits per day, last ${weeks} weeks`,
+    format: (v) => plural(v, "commit"),
+    rowLabel: (r) => ["Mon", null, "Wed", null, "Fri", null, null][r],
+    colLabel: (c) => {
+      const d = dateAt(0, c);
+      const prev = dateAt(0, c - 1);
+      return c === 0 || d.getMonth() !== prev.getMonth() ? d.toLocaleDateString(undefined, { month: "short" }) : null;
+    },
+    get: (r, c) => {
+      const d = dateAt(r, c);
+      if (d > end || d < first) return null;
+      const v = byDay.get(dayKey(d)) || 0;
+      total += v;
+      return { value: v, label: longDate(d) };
+    },
   });
-  const stats = clubs.map((c) => el("li", {},
-    el("b", { text: c.name }), c.role ? el("span", { class: "muted", text: ` · ${c.role}` }) : null,
-    el("span", { class: "muted", text: c.attendance_rate == null ? " · no meetings yet"
-      : ` · ${Math.round(c.attendance_rate * 100)}% attended (${plural(c.skipped, "skip")})` })));
-  box.replaceChildren(
-    rows.length ? el("ol", { class: "meetings" }, rows) : el("p", { class: "empty", text: "No meetings in the next 7 days." }),
-    el("ul", { class: "club-stats" }, stats));
-  return () => gsap.from([...box.querySelectorAll(".meetings li, .club-stats li")], { opacity: 0, x: -12, duration: 0.4, stagger: 0.05 });
+  if (!total) {
+    $("commits-legend").replaceChildren();
+    return emptyState(box, "No commits in the last few months.");
+  }
+  rampLegend($("commits-legend"), "var(--github)");
+  $("chart-commits-sub").textContent = `${plural(total, "commit")} in the last ${weeks} weeks · ${gh.current_streak_days}-day streak`;
+  const active = gh.per_day.filter((d) => d.commits > 0).reverse().slice(0, 60);
+  box.append(tableView(active.map((d) => [shortDate(d.date), plural(d.commits, "commit")]), ["Day", "Commits"]));
+  return () => gsap.from(grid.cells, {
+    scale: 0, opacity: 0, transformOrigin: "50% 50%", duration: 0.45, ease: "back.out(2.5)",
+    stagger: { each: 0.0045 },
+  });
 }
 
 // --- add panel -----------------------------------------------------------------------------
@@ -508,10 +530,6 @@ function setupAddPanel() {
   submit($("form-project"), "/projects", (f) => ({
     name: f.get("name"), repo: opt(f.get("repo")), target_date: opt(f.get("target_date")), description: opt(f.get("description")),
   }));
-  submit($("form-club"), "/clubs", (f) => ({
-    name: f.get("name"), role: opt(f.get("role")), days: f.getAll("days"),
-    start_time: opt(f.get("start_time")), end_time: opt(f.get("end_time")),
-  }));
 }
 
 // --- loading ---------------------------------------------------------------------------------
@@ -525,8 +543,7 @@ async function loadAll() {
     grades: api("/school/grades"),
     history: api("/school/grades/history"),
     projects: api("/projects"),
-    clubs: api("/clubs"),
-    meetings: api("/clubs/upcoming?days=7"),
+    gh: api("/github/stats?days=182"),
   };
   const keys = Object.keys(calls);
   const settled = await Promise.allSettled(Object.values(calls));
@@ -550,7 +567,7 @@ async function loadAll() {
     if (t.overdue) parts.push(`${t.overdue} overdue`);
     if (t.median_lead) parts.push(`you usually submit ${t.median_lead}`);
   }
-  renderHeader("School", parts.join(" · "));
+  renderHeader("Academics", parts.join(" · "));
   renderTiles(data);
 
   if (data.upcoming) reveal($("due").closest(".card"), renderDue(data.upcoming)); else cardError("due", errors.upcoming);
@@ -559,14 +576,12 @@ async function loadAll() {
   if (data.history) reveal($("chart-grades").closest(".card"), gradeTrend($("chart-grades"), data.history));
   else cardError("chart-grades", errors.history);
   if (data.projects) reveal($("projects").closest(".card"), renderProjects(data.projects)); else cardError("projects", errors.projects);
-  if (data.clubs && data.meetings) reveal($("clubs").closest(".card"), renderClubs(data.meetings, data.clubs));
-  else cardError("clubs", errors.clubs || errors.meetings);
+  if (data.gh) reveal($("chart-commits").closest(".card"), renderCommitCalendar(data.gh)); else cardError("chart-commits", errors.gh);
 
   const failed = Object.keys(errors);
   $("page-error").hidden = !failed.length;
   $("page-error").textContent = failed.length ? `Some parts didn't load (${failed.join(", ")}). Is the API running?` : "";
-  if (MOTION && window.ScrollTrigger) ScrollTrigger.refresh();
-  state.firstLoad = false;
+  finishRender();
 
   clearInterval(tickTimer);
   tickTimer = setInterval(tickCountdowns, 30_000);
@@ -574,10 +589,7 @@ async function loadAll() {
 
 function setup() {
   setupAddPanel();
-  $("refresh").addEventListener("click", () => {
-    if (MOTION) gsap.fromTo("#refresh", { rotate: 0 }, { rotate: 360, duration: 0.6, ease: "power2.inOut", clearProps: "transform" });
-    loadAll();
-  });
+  wireRefresh(loadAll);
   let lastWidth = window.innerWidth, timer;
   window.addEventListener("resize", () => {
     if (window.innerWidth === lastWidth || !lastData) return;
@@ -586,6 +598,7 @@ function setup() {
     timer = setTimeout(() => {
       if (lastData.habits) renderHabits(lastData.habits);
       if (lastData.history) gradeTrend($("chart-grades"), lastData.history);
+      if (lastData.gh) renderCommitCalendar(lastData.gh);
     }, 150);
   });
   initPage(loadAll);

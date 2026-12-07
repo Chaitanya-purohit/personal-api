@@ -131,7 +131,7 @@ def test_clubs_meetings_and_attendance(client):
     assert client.post(f"/clubs/{club['id']}/skip", json={"date": "2026-11-05"}).status_code == 400  # a Thursday
     client.post(f"/clubs/{club['id']}/skip", json={"date": "2026-11-10"})
     client.post(f"/clubs/{club['id']}/cancel", json={"date": "2026-11-17"})
-    c = client.get("/clubs").json()[0]
+    c = client.get("/clubs/all").json()[0]
     # Tuesdays Nov 3 .. (today) plus the hackathon, minus one cancelled; one skipped
     assert c["skipped"] == 1 and c["attended"] == c["held"] - 1 and c["held"] >= 4
     assert isinstance(client.get("/clubs/upcoming", params={"days": 14}).json(), list)
