@@ -141,3 +141,86 @@ class WorkoutExercise(SQLModel, table=True):
     sets: int | None = None
     reps: int | None = None
     weight_kg: float | None = None
+
+
+# --- School: assignments and grades ------------------------------------------------
+
+
+class Assignment(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    course_id: int | None = Field(default=None, foreign_key="course.id", index=True)
+    title: str
+    kind: str = "homework"  # homework | lab | project | essay | quiz | exam | reading | other
+    due_at: datetime = Field(index=True)  # UTC
+    submitted_at: datetime | None = None  # UTC; compared with due_at for "how early"
+    points_earned: float | None = None
+    points_possible: float | None = None
+    category: str | None = None  # matches a GradeCategory name once the syllabus is in
+    notes: str | None = None
+
+
+class GradeCategory(SQLModel, table=True):
+    """Weighted grading category from a syllabus, e.g. Homework 30%."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    course_id: int = Field(foreign_key="course.id", index=True)
+    name: str
+    weight: float  # percent of the final grade
+    drop_lowest: int = 0
+
+
+class CourseGrading(SQLModel, table=True):
+    """Per-course letter scale (from the syllabus). Missing = the default scale."""
+
+    course_id: int = Field(primary_key=True, foreign_key="course.id")
+    scale: list = Field(default_factory=list, sa_column=Column(JSON))  # [["A", 93], ["A-", 90], ...]
+    source: str | None = None  # e.g. "syllabus"
+
+
+# --- Personal projects ---------------------------------------------------------------
+
+
+class Project(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    name: str
+    description: str | None = None
+    status: str = "active"  # active | paused | done
+    repo: str | None = None  # GitHub "owner/name", links commits to the project
+    started_on: Date
+    target_date: Date | None = None
+
+
+# --- Clubs ------------------------------------------------------------------------------
+
+
+class Club(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    name: str
+    role: str | None = None  # member, treasurer, ...
+    days: str = ""  # weekly meetings, comma-separated: TUE,THU (empty = only one-off events)
+    start_time: Time | None = None
+    end_time: Time | None = None
+    started_on: Date
+    active: bool = True
+
+
+class ClubEvent(SQLModel, table=True):
+    """A one-off meeting or event (hackathon, social, competition)."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    club_id: int = Field(foreign_key="club.id", index=True)
+    date: Date
+    start_time: Time
+    end_time: Time
+    title: str
+
+
+class ClubMark(SQLModel, table=True):
+    """A meeting you marked. Unmarked past meetings count as attended."""
+
+    __table_args__ = (UniqueConstraint("club_id", "date"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    club_id: int = Field(foreign_key="club.id", index=True)
+    date: Date
+    status: str  # skipped | cancelled

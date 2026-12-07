@@ -57,3 +57,10 @@ def iso(dt: datetime | None) -> str | None:
     if dt is None:
         return None
     return to_utc(dt).replace(microsecond=0, tzinfo=None).isoformat() + "Z"
+
+
+def local_input_to_utc(dt: datetime) -> datetime:
+    """For times people type (due dates): naive means *your* local time, not UTC."""
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=tz())
+    return dt.astimezone(UTC)

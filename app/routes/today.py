@@ -4,12 +4,14 @@ from fastapi import APIRouter, Depends, Query
 from sqlmodel import Session, select
 
 from app.db import get_session
-from app.models import Workout
+from app import school
+from app.models import Assignment, Club, Course, Workout
+from app.routes.clubs import meetings
 from app.routes.classes import classes_on
 from app.routes.github import commits_between
 from app.routes.music import summarize
 from app.sources import spotify
-from app.timeutil import day_bounds_utc, local_today
+from app.timeutil import day_bounds_utc, iso, local_today, utcnow
 from app.workouts import fmt_duration, title_for, workout_out
 
 router = APIRouter(tags=["today"])
@@ -25,7 +27,7 @@ def today(
     live: bool = Query(True, description="Include what's playing right now (calls Spotify)"),
     session: Session = Depends(get_session),
 ) -> dict:
-    """One card for the day: commits, music, workouts and classes."""
+    """One card for the day: commits, music, workouts, classes, what's due and club meetings."""
     d = day or local_today()
 
     commits = commits_between(session, d, d)
@@ -46,6 +48,21 @@ def today(
     classes = classes_on(session, d)
     skipped = [c for c in classes if c["status"] == "skipped"]
 
+    now = utcnow()
+    codes = {c.id: c.code for c in session.exec(select(Course)).all()}
+    due = [
+        {"id": a.id, "title": a.title, "course": codes.get(a.course_id), "kind": a.kind, "due_at": iso(a.due_at),
+         "status": school.status(a, now)}
+        for a in session.exec(
+            select(Assignment).where(Assignment.due_at >= lo, Assignment.due_at < hi).order_by(Assignment.due_at)
+        ).all()
+    ]
+    open_due = [a for a in due if a["status"] in ("due", "overdue", "upcoming")]
+    club_meetings = []
+    for club in session.exec(select(Club).where(Club.active == True)).all():  # noqa: E712
+        club_meetings += meetings(session, club, d, d)
+    club_meetings.sort(key=lambda m: m["starts_at"])
+
     parts = []
     if commits:
         parts.append(_plural(len(commits), "commit"))
@@ -59,6 +76,10 @@ def today(
             parts.append(f"skipped {len(skipped)} of {len(held)} classes")
         elif held:
             parts.append(f"{len(held)} class{'' if len(held) == 1 else 'es'}")
+    if open_due:
+        parts.append(f"{len(open_due)} due")
+    if club_meetings:
+        parts.append(_plural(len(club_meetings), "club meeting"))
 
     return {
         "date": d,
@@ -77,4 +98,6 @@ def today(
         },
         "workouts": [workout_out(session, w) for w in workouts],
         "classes": classes,
+        "due": due,
+        "clubs": [{k: m[k] for k in ("club", "title", "start_time", "end_time", "status", "starts_at")} for m in club_meetings],
     }

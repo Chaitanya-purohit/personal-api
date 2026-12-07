@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from app.auth import require_api_key
 from app.config import get_settings
 from app.db import init_db
-from app.routes import auth, classes, feed, github, music, sync, today, workouts
+from app.routes import auth, classes, clubs, feed, github, music, projects, school, sync, today, workouts
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -35,7 +35,7 @@ app = FastAPI(
 )
 
 protected = [Depends(require_api_key)]
-for module in (today, feed, github, classes, music, workouts, sync):
+for module in (today, feed, school, classes, projects, clubs, github, music, workouts, sync):
     app.include_router(module.router, dependencies=protected)
 
 app.include_router(auth.router)  # login links check the key themselves
@@ -60,6 +60,12 @@ app.mount("/static", PageFiles(directory=WEB), name="static")
 def homepage() -> FileResponse:
     """The dashboard. The page itself holds no data; it asks for your API key in the browser."""
     return FileResponse(WEB / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/school", include_in_schema=False)
+def school_page() -> FileResponse:
+    """The class-first school dashboard (also holds no data itself)."""
+    return FileResponse(WEB / "school.html", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/health", tags=["health"])
