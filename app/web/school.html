@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>School · Personal API</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/vendor/gsap.min.js" defer></script>
+  <script src="/static/vendor/ScrollTrigger.min.js" defer></script>
+  <script type="module" src="/static/school.js"></script>
+</head>
+<body>
+  <!-- Shown until a working API key is entered. The page itself contains no personal data. -->
+  <div id="login" class="login" hidden>
+    <form id="login-form" class="card login-card">
+      <h1>Personal API</h1>
+      <p class="muted">Enter your API key to see your dashboard. It's saved only in this browser.</p>
+      <label for="key">API key</label>
+      <input id="key" name="key" type="password" autocomplete="current-password" required>
+      <p id="login-error" class="error" role="alert"></p>
+      <button type="submit">Open dashboard</button>
+    </form>
+  </div>
+
+  <main id="app" hidden>
+    <nav class="nav" aria-label="Pages">
+      <a href="/">Today</a>
+      <a href="/school" aria-current="page">School</a>
+    </nav>
+    <header class="top">
+      <div>
+        <p class="eyebrow" id="date"></p>
+        <h1 id="greeting"></h1>
+        <p class="summary" id="summary"></p>
+      </div>
+      <div class="top-actions">
+        <button id="add-toggle" type="button" aria-expanded="false" aria-controls="add-panel">+ Add</button>
+        <button id="refresh" class="ghost" type="button">Refresh</button>
+        <button id="lock" class="ghost" type="button" title="Forget the API key on this device">Lock</button>
+      </div>
+    </header>
+
+    <p id="page-error" class="banner" role="alert" hidden></p>
+
+    <section id="add-panel" class="card add-panel" aria-label="Add something" hidden>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="assignment" aria-selected="true">Assignment</button>
+        <button type="button" role="tab" data-tab="project" aria-selected="false">Project</button>
+        <button type="button" role="tab" data-tab="club" aria-selected="false">Club</button>
+      </div>
+
+      <form id="form-assignment" class="add-form" data-form="assignment">
+        <label>Class <select name="course" id="course-select"></select></label>
+        <label class="grow">Title <input name="title" required maxlength="120" placeholder="Problem Set 6"></label>
+        <label>Type
+          <select name="kind">
+            <option>homework</option><option>lab</option><option>project</option><option>essay</option>
+            <option>quiz</option><option>exam</option><option>reading</option><option>other</option>
+          </select>
+        </label>
+        <label>Due <input name="due_at" type="datetime-local" required></label>
+        <label>Points <input name="points_possible" type="number" min="0" step="any" placeholder="100"></label>
+        <label>Category <input name="category" maxlength="60" placeholder="Homework"></label>
+        <button type="submit">Add assignment</button>
+      </form>
+
+      <form id="form-project" class="add-form" data-form="project" hidden>
+        <label class="grow">Name <input name="name" required maxlength="80" placeholder="Line-following robot"></label>
+        <label>GitHub repo <input name="repo" maxlength="100" placeholder="you/robot" pattern="[\w.\-]+/[\w.\-]+"></label>
+        <label>Target date <input name="target_date" type="date"></label>
+        <label class="grow">Description <input name="description" maxlength="300"></label>
+        <button type="submit">Add project</button>
+      </form>
+
+      <form id="form-club" class="add-form" data-form="club" hidden>
+        <label class="grow">Club <input name="name" required maxlength="80" placeholder="Robotics Club"></label>
+        <label>Role <input name="role" maxlength="60" placeholder="member"></label>
+        <fieldset class="days">
+          <legend>Meets on</legend>
+          <label><input type="checkbox" name="days" value="MON">Mon</label>
+          <label><input type="checkbox" name="days" value="TUE">Tue</label>
+          <label><input type="checkbox" name="days" value="WED">Wed</label>
+          <label><input type="checkbox" name="days" value="THU">Thu</label>
+          <label><input type="checkbox" name="days" value="FRI">Fri</label>
+          <label><input type="checkbox" name="days" value="SAT">Sat</label>
+          <label><input type="checkbox" name="days" value="SUN">Sun</label>
+        </fieldset>
+        <label>From <input name="start_time" type="time"></label>
+        <label>To <input name="end_time" type="time"></label>
+        <button type="submit">Add club</button>
+      </form>
+      <p id="add-error" class="error" role="alert"></p>
+    </section>
+
+    <section class="tiles" id="tiles" aria-label="School at a glance"></section>
+
+    <div class="grid">
+      <section class="card wide" aria-labelledby="due-h">
+        <div class="card-head">
+          <div><h2 id="due-h">Due next</h2><p class="sub">Overdue first, then the next 14 days</p></div>
+        </div>
+        <ol id="due" class="due-list"></ol>
+      </section>
+
+      <section class="wide" aria-labelledby="classes-h">
+        <h2 id="classes-h" class="section-title">Your classes</h2>
+        <div id="class-cards" class="class-cards"></div>
+      </section>
+
+      <section class="card" aria-labelledby="habits-h">
+        <h2 id="habits-h">How early you submit</h2>
+        <p class="sub" id="habits-sub">Time between handing in and the deadline</p>
+        <div id="chart-habits" class="chart"></div>
+      </section>
+
+      <section class="card" aria-labelledby="habits-course-h">
+        <h2 id="habits-course-h">Typical head start, by class</h2>
+        <p class="sub">Median time before the deadline</p>
+        <div id="chart-habits-courses"></div>
+      </section>
+
+      <section class="card wide" aria-labelledby="grades-h">
+        <div class="card-head">
+          <div><h2 id="grades-h">Grades over the term</h2><p class="sub">Your running grade after each graded item</p></div>
+          <div class="legend" id="grades-legend"></div>
+        </div>
+        <div id="chart-grades" class="chart"></div>
+      </section>
+
+      <section class="card" aria-labelledby="projects-h">
+        <h2 id="projects-h">Personal projects</h2>
+        <div id="projects"></div>
+      </section>
+
+      <section class="card" aria-labelledby="clubs-h">
+        <h2 id="clubs-h">Clubs</h2>
+        <p class="sub">Meetings in the next 7 days</p>
+        <div id="clubs"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

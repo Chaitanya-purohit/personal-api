@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/vendor/gsap.min.js" defer></script>
   <script src="/static/vendor/ScrollTrigger.min.js" defer></script>
-  <script src="/static/app.js" defer></script>
+  <script type="module" src="/static/app.js"></script>
 </head>
 <body>
   <!-- Shown until a working API key is entered. The page itself contains no personal data. -->
@@ -27,6 +27,10 @@
   </div>
 
   <main id="app" hidden>
+    <nav class="nav" aria-label="Pages">
+      <a href="/" aria-current="page">Today</a>
+      <a href="/school">School</a>
+    </nav>
     <header class="top">
       <div>
         <p class="eyebrow" id="date"></p>

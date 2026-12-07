@@ -18,7 +18,7 @@ from app.db import get_engine, init_db
 from app.events import upsert_event
 from app.main import app
 from app.models import Course, Event, SpotifyPlay, SpotifyTopItem, Workout
-from app.timeutil import iso, local_to_utc, local_today, utcnow
+from app.timeutil import iso, local_to_utc, local_today, utcnow  # noqa: F401
 from app.workouts import sync_event
 
 ARTISTS = {
@@ -127,7 +127,67 @@ def main() -> int:
             client.post("/classes/PHYS150/skip", json={"date": str(day), "reason": "studying"})
             skips += 1
 
-    print(f"Demo data added for {today}: commits, plays, workouts, 4 courses, {skips} skips.")
+    # School: assignments with submit times and scores, grading weights for one course
+    client.put("/school/courses/CS201/grading", json={"categories": [
+        {"name": "Homework", "weight": 30, "drop_lowest": 1}, {"name": "Labs", "weight": 20},
+        {"name": "Midterm", "weight": 20}, {"name": "Final", "weight": 30}]})
+    plans = {  # course: (kind, category, title prefix, weekday due, typical lead hours, score range)
+        "CS201": [("homework", "Homework", "Problem Set", 4, 20, (78, 100)), ("lab", "Labs", "Lab", 1, 6, (85, 100))],
+        "MA210": [("homework", "Homework", "HW", 2, 2, (65, 95))],
+        "PHYS150": [("homework", "Homework", "Problem Set", 3, 40, (80, 98)), ("lab", "Labs", "Lab Report", 0, 12, (88, 100))],
+        "ENG105": [("essay", "Essays", "Essay", 4, 70, (84, 96))],
+    }
+    n_assign = 0
+    for code, kinds in plans.items():
+        for kind, cat, prefix, weekday, lead, (lo, hi) in kinds:
+            number = 0
+            for week in range(13, -3, -1):  # 13 weeks ago .. 2 weeks ahead
+                due_day = today - timedelta(days=today.weekday()) - timedelta(weeks=week) + timedelta(days=weekday)
+                if due_day < term_start + timedelta(days=7):
+                    continue
+                number += 1
+                due = local_to_utc(due_day, time(23, 59))
+                a = client.post("/school/assignments", json={
+                    "course": code, "title": f"{prefix} {number}", "kind": kind, "due_at": iso(due),
+                    "points_possible": 100, "category": cat}).json()
+                n_assign += 1
+                if due < utcnow():
+                    hours = max(-6, rng.gauss(lead, lead * 0.6 + 1))
+                    if rng.random() < 0.06:
+                        continue  # forgot one: stays overdue
+                    client.post(f"/school/assignments/{a['id']}/submit", json={"submitted_at": iso(due - timedelta(hours=hours))})
+                    client.patch(f"/school/assignments/{a['id']}", json={"points_earned": rng.randint(lo, hi)})
+    for code, title, weeks_ago, score in [("CS201", "Midterm", 6, 84), ("MA210", "Midterm", 5, 76), ("PHYS150", "Midterm", 6, 88)]:
+        day = today - timedelta(weeks=weeks_ago)
+        a = client.post("/school/assignments", json={"course": code, "title": title, "kind": "exam",
+                                                      "due_at": iso(local_to_utc(day, time(10, 0))), "points_possible": 100,
+                                                      "category": "Midterm" if code == "CS201" else "Exams"}).json()
+        client.patch(f"/school/assignments/{a['id']}", json={"points_earned": score})
+    client.post("/school/assignments", json={"course": "MA210", "title": "Quiz 6", "kind": "quiz",
+                                              "due_at": iso(local_to_utc(today + timedelta(days=2), time(8, 0)))})
+    client.post("/school/assignments", json={"course": "CS201", "title": "Final exam", "kind": "exam",
+                                              "due_at": iso(local_to_utc(today + timedelta(days=9), time(13, 0))),
+                                              "points_possible": 100, "category": "Final"})
+
+    # Projects (two linked to demo repos) and clubs
+    client.post("/projects", json={"name": "Personal API", "repo": "me/personal-api", "description": "My life as an API",
+                                   "started_on": str(today - timedelta(days=60))})
+    client.post("/projects", json={"name": "Dotfiles", "repo": "me/dotfiles", "status": "paused"})
+    client.post("/projects", json={"name": "Line-following robot", "description": "For the robotics competition",
+                                   "target_date": str(today + timedelta(days=24))})
+    robo = client.post("/clubs", json={"name": "Robotics Club", "role": "member", "days": ["TUE", "THU"],
+                                       "start_time": "18:00", "end_time": "19:30", "started_on": str(term_start)}).json()
+    acm = client.post("/clubs", json={"name": "ACM", "role": "treasurer", "days": ["WED"], "start_time": "19:00",
+                                      "end_time": "20:00", "started_on": str(term_start)}).json()
+    client.post(f"/clubs/{acm['id']}/events", json={"date": str(today + timedelta(days=5)), "start_time": "10:00",
+                                                    "end_time": "18:00", "title": "Winter hackathon"})
+    for d in range(1, 60):
+        day = today - timedelta(days=d)
+        if day.weekday() in (1, 3) and rng.random() < 0.15:
+            client.post(f"/clubs/{robo['id']}/skip", json={"date": str(day)})
+
+    print(f"Demo data added for {today}: commits, plays, workouts, 4 courses, {skips} skips, "
+          f"{n_assign} assignments, 3 projects, 2 clubs.")
     print("Start the API with this DATABASE_URL and open http://127.0.0.1:8000")
     return 0
 

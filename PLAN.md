@@ -228,6 +228,19 @@ deployed (build step 8), it works from anywhere. **Always require the API key.**
 
 ---
 
+## School (class-first)
+
+The `/school` page is organized around classes. Each class card shows the next meeting, the current grade,
+attendance, what's due this week and how early you usually submit.
+
+- **Assignments** (`assignment` table): type, due time and, for things you hand in, the exact submit time.
+  "How early" = due time minus submit time, grouped into Late / under 1h / 1–6h / 6–24h / 1–3 days / 3+ days.
+  Quizzes, exams and readings have a date but no submission.
+- **Grades:** plain points until the syllabus is added; then weighted categories (with "drop lowest N") and a
+  per-class letter scale (`grade_category`, `course_grading`). Next step: read each syllabus and fill these in.
+- **Projects** link to a GitHub repo, so commits show per project.
+- **Clubs:** weekly meetings plus one-off events; unmarked past meetings count as attended.
+
 ## Privacy rules (this repo is public)
 
 The **code** is public. The **data and secrets** never are.

@@ -29,13 +29,16 @@ Every endpoint except `/` (the dashboard page, which holds no data itself) and `
 
 | Area | Endpoints |
 |---|---|
-| Dashboard | `GET /` (web page) |
+| Dashboard | `GET /` (Today page), `GET /school` (School page) |
 | Day card | `GET /today` |
 | Feed | `GET /feed?source=&limit=&before=` |
 | GitHub | `GET /github/commits`, `GET /github/stats` |
 | Music | `GET /music/now`, `/music/recent`, `/music/top?type=&range=`, `/music/stats`, `/music/daily`, `/music/heatmap` |
 | Workouts | `GET/POST /workouts`, `GET/PATCH/DELETE /workouts/{id}`, `/workouts/stats`, `/workouts/prs` |
 | Classes | `POST/GET /classes/courses`, `GET /classes/today`, `POST /classes/{code}/skip`, `/late`, `/cancel`, `DELETE /classes/{code}/sessions/{date}`, `/classes/attendance`, `/classes/{code}/budget`, `/classes/patterns`, `/classes/holidays` |
+| School | `GET/POST /school/assignments`, `PATCH/DELETE /school/assignments/{id}`, `POST/DELETE /school/assignments/{id}/submit`, `/school/upcoming`, `/school/overview`, `/school/habits`, `/school/grades`, `/school/grades/history`, `GET/PUT /school/courses/{code}/grading` |
+| Projects | `GET/POST /projects`, `PATCH/DELETE /projects/{id}` |
+| Clubs | `GET/POST /clubs`, `PATCH/DELETE /clubs/{id}`, `POST /clubs/{id}/events`, `/clubs/upcoming`, `POST /clubs/{id}/skip`, `/cancel`, `DELETE /clubs/{id}/marks/{date}` |
 | Sync | `GET /sync`, `POST /sync/{github,spotify,spotify_top,strava}` |
 | Connect | `GET /auth/spotify/login?api_key=`, `GET /auth/strava/login?api_key=` (open in a browser) |
 
@@ -61,4 +64,6 @@ Tests use made-up data and fake GitHub/Spotify/Strava responses; they never call
 - [x] 7. `/today` summary card
 - [x] 8. Dockerfile, deploy guide, iPhone Shortcuts guide
 - [x] Dashboard homepage
+- [x] School page: homework, deadlines, how early you submit, grades, projects, clubs
+- [ ] Grading weights and letter scales from each syllabus
 - [ ] Deploy it

@@ -54,7 +54,24 @@ On `/docs`, use **POST /classes/courses** once per course:
 Add breaks with **POST /classes/holidays** (`{"start": "2027-03-08", "end": "2027-03-12", "name": "Spring break"}`).
 Your timetable stays in the database, never in the code (privacy rule 3).
 
-## 6. Check it
+## 6. Homework, projects and clubs
+Open **/school** and use **+ Add**, or the API:
+- **Assignments:** `POST /school/assignments` with a class code, title, type (homework, lab, project, essay,
+  quiz, exam, reading, other) and due time. A due time without a timezone means your local time.
+- **Mark submitted** on the School page (or `POST /school/assignments/{id}/submit`) records the exact time, so
+  the page can show how long before the deadline you hand things in.
+- **Scores:** open a class's **Details** and type the score, or `PATCH /school/assignments/{id}` with `points_earned`.
+- **Grades** use plain points until you add the syllabus. Then set the weights and letter scale per class:
+  ```json
+  PUT /school/courses/CS201/grading
+  {"categories": [{"name": "Homework", "weight": 30, "drop_lowest": 1}, {"name": "Exams", "weight": 70}],
+   "scale": [["A", 93], ["A-", 90], ["B+", 87]]}
+  ```
+  Give each assignment a matching `category` so it counts in the right bucket.
+- **Projects:** add a GitHub repo (`you/repo`) to see its commits on the card.
+- **Clubs:** weekly meeting days and times, plus one-off events (`POST /clubs/{id}/events`).
+
+## 7. Check it
 - `GET /sync` shows each sync and when it last ran.
 - `POST /sync/github` (or `spotify`, `spotify_top`, `strava`) runs one right now.
 - `GET /today` should start filling up.

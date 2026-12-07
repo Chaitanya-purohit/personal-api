@@ -67,3 +67,11 @@ def test_missing_api_key_setting_returns_503(anon_client, monkeypatch):
     get_settings.cache_clear()
     r = anon_client.get("/feed", headers={"X-API-Key": "anything"})
     assert r.status_code == 503
+
+
+def test_school_page_is_public_but_has_no_data(anon_client):
+    r = anon_client.get("/school")
+    assert r.status_code == 200 and "School · Personal API" in r.text
+    for f in ("school.js", "common.js", "vendor/gsap.min.js"):
+        assert anon_client.get(f"/static/{f}").status_code == 200
+    assert anon_client.get("/school/overview").status_code == 401
