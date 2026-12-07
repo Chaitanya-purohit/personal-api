@@ -169,3 +169,22 @@ def daily(days: int = Query(14, ge=1, le=366), session: Session = Depends(get_se
         }
         for i in range(days)
     ]
+
+
+@router.get("/heatmap")
+def heatmap(days: int = Query(28, ge=7, le=366), session: Session = Depends(get_session)) -> dict:
+    """Plays by weekday and hour (your local time) over the last N days."""
+    end = local_today()
+    start = end - timedelta(days=days - 1)
+    grid = [[0] * 24 for _ in range(7)]
+    for p in plays_between(session, start, end):
+        if counted(p):
+            t = to_local(p.played_at)
+            grid[t.weekday()][t.hour] += 1
+    return {
+        "from": start,
+        "to": end,
+        "weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+        "plays": grid,
+        "max": max(max(row) for row in grid),
+    }

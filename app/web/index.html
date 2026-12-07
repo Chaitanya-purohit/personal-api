@@ -9,6 +9,8 @@
   <meta name="referrer" content="no-referrer">
   <title>My day · Personal API</title>
   <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/vendor/gsap.min.js" defer></script>
+  <script src="/static/vendor/ScrollTrigger.min.js" defer></script>
   <script src="/static/app.js" defer></script>
 </head>
 <body>
@@ -55,21 +57,25 @@
       </section>
 
       <section class="card wide" aria-labelledby="commits-h">
-        <h2 id="commits-h">Commits per day</h2>
-        <p class="sub">Last 30 days</p>
+        <div class="card-head">
+          <div><h2 id="commits-h">Commits</h2><p class="sub" id="commits-sub">Every day, last 6 months</p></div>
+          <div class="legend" id="commits-legend"></div>
+        </div>
         <div id="chart-commits" class="chart"></div>
       </section>
 
-      <section class="card" aria-labelledby="music-h">
+      <section class="card wide" aria-labelledby="music-h">
         <h2 id="music-h">Music per day</h2>
-        <p class="sub">Minutes listened, last 14 days</p>
+        <p class="sub">Minutes listened, last 30 days</p>
         <div id="chart-music" class="chart"></div>
       </section>
 
-      <section class="card" aria-labelledby="workouts-h">
-        <h2 id="workouts-h">Workouts per week</h2>
-        <p class="sub">Last 8 weeks</p>
-        <div id="chart-workouts" class="chart"></div>
+      <section class="card wide" aria-labelledby="hours-h">
+        <div class="card-head">
+          <div><h2 id="hours-h">When you listen</h2><p class="sub">Plays by day and hour, last 4 weeks</p></div>
+          <div class="legend" id="hours-legend"></div>
+        </div>
+        <div id="chart-hours" class="chart"></div>
       </section>
 
       <section class="card" aria-labelledby="artists-h">
@@ -78,10 +84,10 @@
         <div id="chart-artists"></div>
       </section>
 
-      <section class="card" aria-labelledby="hours-h">
-        <h2 id="hours-h">When you listen</h2>
-        <p class="sub">Plays by hour of day, last 7 days</p>
-        <div id="chart-hours" class="chart"></div>
+      <section class="card" aria-labelledby="workouts-h">
+        <h2 id="workouts-h">Workouts per week</h2>
+        <p class="sub">Last 12 weeks</p>
+        <div id="chart-workouts" class="chart"></div>
       </section>
 
       <section class="card wide" aria-labelledby="feed-h">

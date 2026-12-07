@@ -113,3 +113,14 @@ def test_now_playing(session, configured):
     connect(session)
     now = spotify.now_playing(session, fake_spotify())
     assert now["track"] == "Song 3" and now["device"]["type"] == "Smartphone"
+
+
+def test_heatmap(session, client):
+    from app.models import SpotifyPlay
+
+    # 2026-12-05 14:00 UTC = Saturday 09:00 in New York
+    session.add(SpotifyPlay(played_at=datetime(2026, 12, 5, 14, 0, tzinfo=UTC), track_name="Song", artist_name="A",
+                            artists="A", duration_ms=200_000))
+    session.commit()
+    r = client.get("/music/heatmap", params={"days": 28}).json()
+    assert r["plays"][5][9] == 1 and r["max"] == 1

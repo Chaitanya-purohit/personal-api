@@ -3,7 +3,7 @@
 My life as an API: GitHub commits, Spotify listening, Strava + manual workouts and class
 attendance, synced on a schedule into SQLite and served back as JSON, a feed and a daily card.
 
-Built with FastAPI, SQLModel/SQLite, httpx and APScheduler. See [PLAN.md](PLAN.md) for the design.
+Built with FastAPI, SQLModel/SQLite, httpx and APScheduler; the dashboard uses plain JS + SVG charts animated with GSAP (vendored in `app/web/vendor`). See [PLAN.md](PLAN.md) for the design.
 
 ## Quick start
 ```bash
@@ -33,7 +33,7 @@ Every endpoint except `/` (the dashboard page, which holds no data itself) and `
 | Day card | `GET /today` |
 | Feed | `GET /feed?source=&limit=&before=` |
 | GitHub | `GET /github/commits`, `GET /github/stats` |
-| Music | `GET /music/now`, `/music/recent`, `/music/top?type=&range=`, `/music/stats`, `/music/daily` |
+| Music | `GET /music/now`, `/music/recent`, `/music/top?type=&range=`, `/music/stats`, `/music/daily`, `/music/heatmap` |
 | Workouts | `GET/POST /workouts`, `GET/PATCH/DELETE /workouts/{id}`, `/workouts/stats`, `/workouts/prs` |
 | Classes | `POST/GET /classes/courses`, `GET /classes/today`, `POST /classes/{code}/skip`, `/late`, `/cancel`, `DELETE /classes/{code}/sessions/{date}`, `/classes/attendance`, `/classes/{code}/budget`, `/classes/patterns`, `/classes/holidays` |
 | Sync | `GET /sync`, `POST /sync/{github,spotify,spotify_top,strava}` |

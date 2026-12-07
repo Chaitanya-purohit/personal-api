@@ -46,10 +46,11 @@ def main() -> int:
         today = local_today()
         now = utcnow()
 
-        # GitHub: commits over the last 30 days
-        for d in range(30):
+        # GitHub: commits over the last 6 months
+        for d in range(182):
             day = today - timedelta(days=d)
-            for i in range(rng.choice([0, 0, 1, 2, 3, 4, 6])):
+            busy = 1.6 if day.weekday() >= 5 else 1.0  # more side-project commits on weekends
+            for i in range(int(rng.choice([0, 0, 0, 1, 2, 3, 4, 6]) * busy)):
                 at = local_to_utc(day, time(rng.randint(10, 23), rng.randint(0, 59)))
                 if at > now:
                     continue
@@ -57,12 +58,12 @@ def main() -> int:
                 upsert_event(session, source="github", type="commit", external_id=sha, occurred_at=at,
                              title=rng.choice(MESSAGES), data={"repo": rng.choice(REPOS), "sha": sha[:7]})
 
-        # Spotify: plays over the last 14 days, heavier in the evening
+        # Spotify: plays over the last 30 days, heavier in the evening
         artists = list(ARTISTS)
         weights = [9, 6, 5, 3, 3, 1]
-        for d in range(14):
+        for d in range(30):
             day = today - timedelta(days=d)
-            for _ in range(rng.randint(8, 45)):
+            for _ in range(rng.randint(8, 45) + (15 if day.weekday() >= 5 else 0)):
                 hour = rng.choices(range(24), weights=[3, 2, 1, 0, 0, 0, 0, 1, 2, 3, 3, 3, 4, 4, 3, 4, 5, 6, 7, 8, 8, 7, 6, 4])[0]
                 at = local_to_utc(day, time(hour, rng.randint(0, 59), rng.randint(0, 59)))
                 if at > now:
@@ -78,8 +79,8 @@ def main() -> int:
             session.add(SpotifyTopItem(taken_on=today, item_type="artists", time_range="short_term", rank=rank,
                                        item_id=f"demo-{rank}", name=artist, detail="indie"))
 
-        # Workouts: Strava runs over the last 8 weeks (gym sessions go through the API below)
-        for d in range(56):
+        # Workouts: Strava runs over the last 12 weeks (gym sessions go through the API below)
+        for d in range(84):
             day = today - timedelta(days=d)
             if day.weekday() in (1, 4) and rng.random() < 0.8:
                 km = round(rng.uniform(3, 8), 1)
@@ -98,14 +99,14 @@ def main() -> int:
     app.dependency_overrides[require_api_key] = lambda: None
     client = TestClient(app)
     rng = random.Random(11)
-    for d in range(56):
+    for d in range(84):
         day = today - timedelta(days=d)
         if day.weekday() in (0, 3) and rng.random() < 0.75 and d > 0:
             client.post("/workouts", json={
                 "type": "gym", "name": rng.choice(["Push day", "Pull day", "Legs"]),
                 "started_at": iso(local_to_utc(day, time(18, 0))), "duration_min": rng.choice([45, 60, 75]),
-                "exercises": [{"name": "Bench press", "sets": 4, "reps": 8, "weight_kg": 50 + (56 - d) // 7 * 2.5},
-                              {"name": "Squat", "sets": 4, "reps": 6, "weight_kg": 70 + (56 - d) // 7 * 2.5}]})
+                "exercises": [{"name": "Bench press", "sets": 4, "reps": 8, "weight_kg": 50 + (84 - d) // 7 * 2.5},
+                              {"name": "Squat", "sets": 4, "reps": 6, "weight_kg": 70 + (84 - d) // 7 * 2.5}]})
 
     term_start, term_end = today - timedelta(days=100), today + timedelta(days=12)
     for course in [
