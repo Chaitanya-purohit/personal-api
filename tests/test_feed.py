@@ -17,7 +17,15 @@ def add(session, n, source="github", start=datetime(2026, 1, 1, 12, tzinfo=UTC))
 
 
 def test_health_needs_no_key(anon_client):
-    assert anon_client.get("/").json()["status"] == "ok"
+    assert anon_client.get("/health").json()["status"] == "ok"
+
+
+def test_homepage_is_public_but_has_no_data(anon_client):
+    r = anon_client.get("/")
+    assert r.status_code == 200 and "text/html" in r.headers["content-type"]
+    assert "Content-Security-Policy" in r.text
+    assert anon_client.get("/static/app.js").status_code == 200
+    assert anon_client.get("/static/style.css").status_code == 200
 
 
 def test_feed_requires_key(anon_client):

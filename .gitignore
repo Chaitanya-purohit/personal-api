@@ -31,3 +31,6 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# Local editor/agent settings
+.claude/

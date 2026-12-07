@@ -1,7 +1,10 @@
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import Depends, FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.auth import require_api_key
 from app.config import get_settings
@@ -38,6 +41,27 @@ for module in (today, feed, github, classes, music, workouts, sync):
 app.include_router(auth.router)  # login links check the key themselves
 
 
-@app.get("/", tags=["health"])
-def root() -> dict:
+WEB = Path(__file__).parent / "web"
+
+
+class PageFiles(StaticFiles):
+    """Static files for the dashboard. Browsers re-check them so updates show up right away."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
+app.mount("/static", PageFiles(directory=WEB), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def homepage() -> FileResponse:
+    """The dashboard. The page itself holds no data; it asks for your API key in the browser."""
+    return FileResponse(WEB / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/health", tags=["health"])
+def health() -> dict:
     return {"status": "ok", "message": "Personal API is running. See /docs."}

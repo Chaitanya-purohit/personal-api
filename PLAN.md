@@ -242,7 +242,7 @@ The **code** is public. The **data and secrets** never are.
    you are and when.
 4. **No GPS from Strava.** Only store numbers (distance, time, elevation, heart rate).
    Route maps and start/end points can reveal your home or dorm.
-5. **Every endpoint requires the API key**, except `/` (health check). If a public feed
+5. **Every endpoint requires the API key**, except `/health` and the `/` dashboard page (which holds no data; it asks for the key in the browser). If a public feed
    is added later, it shows only music and commit stats: no classes, no workout details,
    no timestamps precise enough to track where you are.
 6. **Tests and examples use fake data** (made-up courses, songs, workouts), never real exports.

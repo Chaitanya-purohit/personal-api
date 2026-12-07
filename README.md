@@ -11,17 +11,25 @@ uv sync
 cp .env.example .env      # set API_KEY and TIMEZONE at least; see docs/setup.md
 uv run fastapi dev app/main.py
 ```
-Open http://127.0.0.1:8000/docs, click **Authorize**, paste your API key, and try the endpoints.
+Open **http://127.0.0.1:8000** for your dashboard (it asks for your API key once and keeps it in
+that browser), or **/docs** to try every endpoint (click **Authorize** and paste the key).
+
+Want to see it before connecting anything? Fill a separate database with made-up data:
+```bash
+DATABASE_URL=sqlite:///data/demo.db uv run python -m app.demo
+DATABASE_URL=sqlite:///data/demo.db uv run fastapi dev app/main.py
+```
 
 - [docs/setup.md](docs/setup.md): getting the GitHub, Spotify and Strava keys, adding classes
 - [docs/shortcuts.md](docs/shortcuts.md): iPhone Shortcuts for skipping class, logging workouts, your day
 - [docs/deploy.md](docs/deploy.md): running it 24/7 on a server
 
 ## Endpoints
-Every endpoint except `/` needs the `X-API-Key` header.
+Every endpoint except `/` (the dashboard page, which holds no data itself) and `/health` needs the `X-API-Key` header.
 
 | Area | Endpoints |
 |---|---|
+| Dashboard | `GET /` (web page) |
 | Day card | `GET /today` |
 | Feed | `GET /feed?source=&limit=&before=` |
 | GitHub | `GET /github/commits`, `GET /github/stats` |
@@ -52,5 +60,5 @@ Tests use made-up data and fake GitHub/Spotify/Strava responses; they never call
 - [x] 6. Workouts: manual logging + Strava sync, stats, PRs
 - [x] 7. `/today` summary card
 - [x] 8. Dockerfile, deploy guide, iPhone Shortcuts guide
+- [x] Dashboard homepage
 - [ ] Deploy it
-- [ ] A feed web page
